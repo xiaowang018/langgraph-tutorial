@@ -1,6 +1,6 @@
-# LangGraph 教程（01 · 02 · 03）
+# LangGraph 教程（01 · 02 · 03 · 04）
 
-跟着 [LangGraph](https://github.com/langchain-ai/langgraph) 一步一步写出来的实战代码：从「最小聊天机器人」起步，逐步加上工具调用与多轮记忆，最后落地一个带私有知识库的 RAG 检索问答。
+跟着 [LangGraph](https://github.com/langchain-ai/langgraph) 一步一步写出来的实战代码：从「最小聊天机器人」起步，逐步加上工具调用与多轮记忆、带私有知识库的 RAG 检索问答，最后用多智能体的数据分析流水线把「状态 + 节点 + 边」组合成能落地的业务工作流。
 
 ## 当前进度
 
@@ -9,6 +9,7 @@
 | [`01基础聊天机器人/`](01基础聊天机器人/) | 最小可运行的聊天机器人（单向图） | ✅ |
 | [`02带记忆的机器人/`](02带记忆的机器人/) | 工具调用 + 多轮记忆（ReAct 循环 + checkpointer） | ✅ |
 | [`03RAG检索/`](03RAG检索/) | RAG 检索增强问答：PDF 知识库 → FAISS 向量检索 → 条件分支图 | ✅ |
+| [`04智能体工作流/`](04智能体工作流/) | 工作流三形态：线性 / 条件路由 + 重试 / 多智能体数据分析流水线 | ✅ |
 
 ## 目录结构
 
@@ -28,6 +29,11 @@
 │   ├── rag_graph.png                 # 运行流程图（离线建库 + 在线问答 + 共享状态）
 │   ├── test.pdf                      # 示例知识库文档
 │   └── .gitignore                    # 排除 .env / 向量索引 / 缓存
+├── 04智能体工作流/
+│   ├── linear-workflow.py            # 线性工作流：清洗 → LLM 摘要 → 格式化
+│   ├── non-linear-workflow.py        # 条件路由 + 重试循环：智能客服分流
+│   ├── multi-agent-data-analysis-workflow.py   # 多智能体：需求解析 → 造数画图 → 分析 → 报告
+│   └── 智能体工作流代码详解.md       # 逐段讲解：三张图、状态/节点/路由、修复清单、FAQ
 ├── requirements.txt
 ├── .env.example
 └── .gitignore
@@ -41,6 +47,8 @@
   - 大模型：任意 OpenAI 兼容网关（默认 `deepseek-v4.1-flash-1017`）
   - 向量模型：火山方舟 Ark 的豆包向量（默认 `doubao-embedding-text-240715`，未开通时会自动回退到可用的豆包向量模型）
   - 两者都通过 `.env` 配置；**没有 Key 也可以加 `--mock` 离线跑通整条流程**
+- **04**：与 01 / 02 相同的大模型网关（`.env` 里的 `deepseek_API_KEY`）；多智能体脚本额外用到 `pandas` / `numpy` / `matplotlib`（均在 `requirements.txt` 中）。
+  `linear-workflow.py`、`non-linear-workflow.py` 必须配置 Key 才能启动（会真实调用模型）；`multi-agent-data-analysis-workflow.py` 没有 Key 时会自动降级为离线模式，仍能生成默认目标 + 完整报告。
 
 ## 快速开始
 
@@ -102,11 +110,34 @@ EMBEDDING_FALLBACKS=doubao-embedding-large-text-250515,doubao-embedding-vision-2
 
 PDF 放在 `03RAG检索/test.pdf`（与 `RAG.py` 同级），换成自己的文档时覆盖同名文件后加 `--rebuild` 即可。
 
-## 三个脚本的差别
+### 04 智能体工作流
+
+```bash
+# 线性工作流：文本清洗 → LLM 摘要 → 格式美化（1 次模型调用）
+python 04智能体工作流/linear-workflow.py
+
+# 条件路由 + 重试循环：内置 5 个客服用例，先分类再分流，校验不过会重试
+python 04智能体工作流/non-linear-workflow.py
+
+# 多智能体数据分析：一句需求 → 模拟数据 + PNG 图表 + 中文报告（未配 Key 自动离线）
+python 04智能体工作流/multi-agent-data-analysis-workflow.py
+```
+
+> Windows 中文控制台建议先执行 `$env:PYTHONIOENCODING="utf-8"`，避免脚本里的 ✅ 📊 🚀 等 emoji 触发 `UnicodeEncodeError`。
+> PNG 图表生成在**当前工作目录**（在项目根目录运行就落在根目录）；三份脚本都从根目录 `.env` 读取 `deepseek_API_KEY`。
+> 每个节点的作用、三张图的走法、以及 `multi-agent-data-analysis-workflow.py` 相对原 `3.py` 的修复清单，见 [`04智能体工作流/智能体工作流代码详解.md`](04智能体工作流/智能体工作流代码详解.md)。
+
+## 各脚本的差别
 
 - **01 基础聊天机器人**：`START → chatbot → END` 的单向图，每次问答都是独立的，不记历史、不能调工具。
 - **02 带记忆的机器人**：`chat ⇄ tools` 的循环图，`tools_condition` 决定要不要调工具，`MemorySaver` 按 `thread_id` 保存历史，所以它能记住你上一轮说的名字，也能查当前时间。
 - **03 RAG 检索**：`judge_retrieve →（条件边）retrieve / generate_answer → END` 的状态图。先让大模型判断问题是否需要查私有文档：需要就检索 PDF 文本块、把上下文交给大模型回答，不需要就直接用通用知识回答；带索引缓存、环境自检、失败重试和离线模拟。
+
+### 04 智能体工作流的三个脚本
+
+- **`linear-workflow.py`（线性）**：`process_doc → generate_summary → format_summary → END`，节点间只有固定边，是最小可运行的线性流水线，适合「输入 → 多步顺序加工 → 输出」。
+- **`non-linear-workflow.py`（条件路由 + 循环）**：`classify_query` 后按意图走 `handle_order` / `handle_product` / `handle_complaint_record → handle_complaint_forward`，统一汇合到 `validate_response`，再按 `is_complete` 决定结束或回到原处理节点重试；用重试上限、投诉直通、异常放行三重保险避免死循环。
+- **`multi-agent-data-analysis-workflow.py`（多智能体）**：`demand_parser → data_collector → data_analyst → report_generator → END`，四个「智能体」各司其职：解析需求、造数画图、按类型统计、拼六段式中文报告，节点之间只靠共享 `AnalysisState` 通信。
 
 更详细的内容：
 
@@ -114,6 +145,7 @@ PDF 放在 `03RAG检索/test.pdf`（与 `RAG.py` 同级），换成自己的文�
 - 03 章的代码结构与设计决策见 [`03RAG检索/RAG.py代码详解.md`](03RAG检索/RAG.py代码详解.md)
 - 03 章的运行流程图见 [`03RAG检索/rag_graph.png`](03RAG检索/rag_graph.png)
 - 03 章的依赖 / `.env` / 模型回退说明见 [`03RAG检索/环境修复说明.md`](03RAG检索/环境修复说明.md)
+- 04 章三份脚本的图结构、逐段解析、修复清单与实测输出见 [`04智能体工作流/智能体工作流代码详解.md`](04智能体工作流/智能体工作流代码详解.md)
 
 ## ⚠️ 关于密钥安全
 
