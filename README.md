@@ -1,6 +1,6 @@
-# LangGraph 教程（01 · 02 · 03 · 04）
+# LangGraph 教程（01 · 02 · 03 · 04 · 05）
 
-跟着 [LangGraph](https://github.com/langchain-ai/langgraph) 一步一步写出来的实战代码：从「最小聊天机器人」起步，逐步加上工具调用与多轮记忆、带私有知识库的 RAG 检索问答，最后用多智能体的数据分析流水线把「状态 + 节点 + 边」组合成能落地的业务工作流。
+跟着 [LangGraph](https://github.com/langchain-ai/langgraph) 一步一步写出来的实战代码：从「最小聊天机器人」起步，逐步加上工具调用与多轮记忆、带私有知识库的 RAG 检索问答，用多智能体的数据分析流水线把「状态 + 节点 + 边」组合成能落地的业务工作流，最后让节点去调用真实世界——天气 API、股票行情、计算器与 MySQL。
 
 ## 当前进度
 
@@ -10,6 +10,7 @@
 | [`02带记忆的机器人/`](02带记忆的机器人/) | 工具调用 + 多轮记忆（ReAct 循环 + checkpointer） | ✅ |
 | [`03RAG检索/`](03RAG检索/) | RAG 检索增强问答：PDF 知识库 → FAISS 向量检索 → 条件分支图 | ✅ |
 | [`04智能体工作流/`](04智能体工作流/) | 工作流三形态：线性 / 条件路由 + 重试 / 多智能体数据分析流水线 | ✅ |
+| [`05数据库与多工具协作/`](05数据库与多工具协作/) | 工具调用与数据库问答：天气查询 / 多工具协同 / NL2SQL | ✅ |
 
 ## 目录结构
 
@@ -36,6 +37,11 @@
 │   ├── multi-agent-data-analysis-workflow.py   # 多智能体：需求解析 → 造数画图 → 分析 → 报告
 │   ├── README.md                     # 章级导读：三脚本定位、图结构、运行与实测输出
 │   └── 智能体工作流代码详解.md       # 逐段讲解：三张图、状态/节点/路由、修复清单、FAQ
+├── 05数据库与多工具协作/
+│   ├── weather_query_deepseek.py     # 天气问答：3 节点 + 2 次模型调用（OpenWeather + 网关）
+│   ├── LangGraph_Multi-tool_Collaborative_AI_Assistant.py   # 多工具协同：规则解析 + 条件边 → 高德 / 新浪 / 计算器
+│   ├── LangGraph_database_connection_and_operation.py   # NL2SQL：3 节点 + 三个 @tool + 两段式 SQL
+│   └── README.md                     # 章级导读：四张流程图、行号锚点、网关改造白名单
 ├── requirements.txt
 ├── .env.example
 └── .gitignore
@@ -51,6 +57,8 @@
   - 两者都通过 `.env` 配置；**没有 Key 也可以加 `--mock` 离线跑通整条流程**
 - **04**：与 01 / 02 相同的大模型网关（`.env` 里的 `deepseek_API_KEY`）；多智能体脚本额外用到 `pandas` / `numpy` / `matplotlib`（均在 `requirements.txt` 中）。
   `linear-workflow.py`、`non-linear-workflow.py` 必须配置 Key 才能启动（会真实调用模型）；`multi-agent-data-analysis-workflow.py` 没有 Key 时会自动降级为离线模式，仍能生成默认目标 + 完整报告。
+- **05**：模型统一走网关（`LLM_API_KEY`，未配置时回退 `deepseek_API_KEY`）；天气问答另需 `WEATHER_API_KEY`（OpenWeather），多工具协同需 `AMAP_API_KEY`（高德），NL2SQL 需本地 MySQL 的 `test_db.users` 表。`pymysql` 不在 `requirements.txt` 里，NL2SQL 要单独 `pip install pymysql`。
+  三份脚本里天气问答已真跑；NL2SQL 用桩库验证、未接真实 MySQL；多工具协同仅静态校验。
 
 ## 快速开始
 
@@ -128,6 +136,22 @@ python 04智能体工作流/multi-agent-data-analysis-workflow.py
 > Windows 中文控制台建议先执行 `$env:PYTHONIOENCODING="utf-8"`，避免脚本里的 ✅ 📊 🚀 等 emoji 触发 `UnicodeEncodeError`。
 > PNG 图表生成在**当前工作目录**（在项目根目录运行就落在根目录）；三份脚本都从根目录 `.env` 读取 `deepseek_API_KEY`。
 > 每个节点的作用、三张图的走法、以及 `multi-agent-data-analysis-workflow.py` 相对原 `3.py` 的修复清单，见 [`04智能体工作流/智能体工作流代码详解.md`](04智能体工作流/智能体工作流代码详解.md)。
+
+### 05 数据库与多工具协作
+
+```bash
+# 天气问答：解析城市 → 查 OpenWeather → 模型组织回复（需网关 key + WEATHER_API_KEY）
+python 05数据库与多工具协作/weather_query_deepseek.py
+
+# 多工具协同：正则解析 + 条件边 → 高德天气 / 新浪行情 / 计算器（需 AMAP_API_KEY）
+python 05数据库与多工具协作/LangGraph_Multi-tool_Collaborative_AI_Assistant.py
+
+# NL2SQL：模型出工具调用 → 查 users 表 → 转自然语言（需本地 MySQL test_db.users + pymysql）
+python 05数据库与多工具协作/LangGraph_database_connection_and_operation.py
+```
+
+> 三份脚本都是交互式，输入 `exit` 退出；NL2SQL 启动时会先跑两条测试查询。
+> 05 章对教材原版做过网关改造（`ChatQwen` / 双导入已移除、`print(api_key)` 已删、一处教材 bug 已修），逐条差异与行号锚点见 [`05数据库与多工具协作/README.md`](05数据库与多工具协作/README.md)。
 
 ## 各脚本的差别
 
