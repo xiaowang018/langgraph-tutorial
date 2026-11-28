@@ -34,22 +34,16 @@
 
 ### 1.3 图结构
 
-```text
-        ┌──────────────────┐
-        │  judge_retrieve  │  （节点 1：判断要不要检索）
-        └────────┬─────────┘
-                 │ 条件边 route_after_judge
-        ┌────────┴─────────┐
-        │ need_retrieve    │
-        ▼                  ▼
- ┌────────────┐     ┌──────────────────┐
- │  retrieve  │     │  generate_answer │
- └─────┬──────┘     └────────┬─────────┘
-       │  普通边              │
-       └──────────────────────┘
-                              ▼
-                             END
+```mermaid
+flowchart TD
+    START([START]) --> J[judge_retrieve<br/>LLM 判断要不要查文档]
+    J -->|need_retrieve = True| R[retrieve<br/>FAISS 检索 PDF 文本块]
+    J -->|need_retrieve = False| G[generate_answer<br/>LLM 生成回答]
+    R --> G
+    G --> END([END])
 ```
+
+> 节点名与源码一致：3 个节点（`judge_retrieve` / `retrieve` / `generate_answer`）、1 条条件边（`route_after_judge`，两条分支）、2 条固定边（`retrieve → generate_answer`、`generate_answer → END`）。入口由 `set_entry_point("judge_retrieve")` 指定，导出 mermaid 时显示为 `__start__`。
 
 ---
 

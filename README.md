@@ -1,6 +1,43 @@
-# LangGraph 教程（01 · 02 · 03 · 04 · 05）
+# LangGraph 教程（01 · 02 · 03 · 04 · 05 · 06 · 07 · 08）
 
-跟着 [LangGraph](https://github.com/langchain-ai/langgraph) 一步一步写出来的实战代码：从「最小聊天机器人」起步，逐步加上工具调用与多轮记忆、带私有知识库的 RAG 检索问答，用多智能体的数据分析流水线把「状态 + 节点 + 边」组合成能落地的业务工作流，最后让节点去调用真实世界——天气 API、股票行情、计算器与 MySQL。
+跟着 [LangGraph](https://github.com/langchain-ai/langgraph) 一步一步写出来的实战代码：从「最小聊天机器人」起步，逐步加上工具调用与多轮记忆、带私有知识库的 RAG 检索问答，用多智能体的数据分析流水线把「状态 + 节点 + 边」组合成能落地的业务工作流，再让节点去调用真实世界——天气 API、股票行情、计算器与 MySQL，把状态存下来、让多个角色分工协作，最后把图做成能上线的应用（Gradio 界面 + LangSmith 追踪）。
+
+## 学习路线
+
+```mermaid
+flowchart TD
+    subgraph BASE[对话与记忆：先把图跑起来]
+        C1[01 基础聊天机器人<br/>START → chatbot → END]
+        C2[02 带记忆的机器人<br/>chat ⇄ tools + MemorySaver]
+    end
+    subgraph KNOW[知识与编排：让图能查、能分支]
+        C3[03 RAG 检索<br/>judge_retrieve → retrieve / generate_answer]
+        C4[04 智能体工作流<br/>线性 / 条件路由 + 重试 / 多智能体]
+    end
+    subgraph TOOL[工具与外部世界：让节点真正做事]
+        C5[05 数据库与多工具协作<br/>天气查询 / 多工具协同 / NL2SQL]
+    end
+    subgraph ORCH[状态与协作：让状态活下来、让角色分工]
+        C6[06 状态持久化与断点续跑<br/>checkpointer + 断点续跑 + 自定义后端]
+        C7[07 多智能体协作与主管模式<br/>主管 → 专职 agent → 合并]
+    end
+    subgraph SHIP[上线与可观测：把图做成应用]
+        C8[08 界面部署与链路追踪<br/>Gradio 界面 + LangSmith 追踪]
+    end
+    C1 --> C2 --> C3 --> C4 --> C5 --> C6 --> C7 --> C8
+    classDef base fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef know fill:#e8f5e9,stroke:#2e7d32,color:#1b5e20
+    classDef tool fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef orch fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef ship fill:#eceff1,stroke:#455a64,color:#263238
+    class C1,C2 base
+    class C3,C4 know
+    class C5 tool
+    class C6,C7 orch
+    class C8 ship
+```
+
+> 图例：蓝＝对话与记忆；绿＝检索与编排；橙＝工具与外部数据；紫＝状态与协作；灰＝上线与可观测。每章 README 里还有该章脚本的真实图结构（节点名与源码一致）。
 
 ## 当前进度
 
@@ -11,6 +48,9 @@
 | [`03RAG检索/`](03RAG检索/) | RAG 检索增强问答：PDF 知识库 → FAISS 向量检索 → 条件分支图 | ✅ |
 | [`04智能体工作流/`](04智能体工作流/) | 工作流三形态：线性 / 条件路由 + 重试 / 多智能体数据分析流水线 | ✅ |
 | [`05数据库与多工具协作/`](05数据库与多工具协作/) | 工具调用与数据库问答：天气查询 / 多工具协同 / NL2SQL | ✅ |
+| [`06状态持久化与断点续跑/`](06状态持久化与断点续跑/) | 检查点机制、异常恢复与断点续跑、自定义 `BaseCheckpointSaver`（本地文件 + OSS） | ✅ |
+| [`07多智能体协作与主管模式/`](07多智能体协作与主管模式/) | 主管分类 → 分发 → 汇总、专职 agent、工具调用与输出解析 | ✅ |
+| [`08界面部署与链路追踪/`](08界面部署与链路追踪/) | Gradio 界面、LangSmith 追踪、意图路由的客服应用 | ✅ |
 
 ## 目录结构
 
@@ -42,6 +82,24 @@
 │   ├── LangGraph_Multi-tool_Collaborative_AI_Assistant.py   # 多工具协同：规则解析 + 条件边 → 高德 / 新浪 / 计算器
 │   ├── LangGraph_database_connection_and_operation.py   # NL2SQL：3 节点 + 三个 @tool + 两段式 SQL
 │   └── README.md                     # 章级导读：四张流程图、行号锚点、网关改造白名单
+├── 06状态持久化与断点续跑/
+│   ├── customer-service-state-machine.py   # 客服状态机：意图识别 → 生成回答（最小状态机骨架）
+│   ├── data-analysis-with-recovery.py      # 数据分析：MemorySaver + 本地快照，--fail-once 演示断点续跑
+│   ├── custom-checkpointer-local-oss.py    # 自定义检查点器：BaseCheckpointSaver（本地文件 + 阿里云 OSS）
+│   ├── README.md                           # 章级导读：三案例、检查点协议、v=4 结构、实测输出
+│   └── .gitignore                          # 排除 .artifacts/ 与 __pycache__/
+├── 07多智能体协作与主管模式/
+│   ├── supervisor-multi-domain-agent.py    # 主管模式：分类 → 分发 → 汇总
+│   ├── finance-agent-with-tool-dispatch.py # 单 agent：意图识别 + 个税 / 投资工具调度
+│   ├── ecommerce-multi-agent-collaboration.py   # 三 agent 串行协作：订单 → 产品 → 退款 → 合并
+│   ├── tool-call-and-output-parsing.py     # 工具调用协议：BaseTool 契约 + JSON 输出解析
+│   ├── README.md                           # 章级导读：四案例、八个教材坑的修法、实测输出
+│   └── .gitignore                          # 排除 .artifacts/ 与 __pycache__/
+├── 08界面部署与链路追踪/
+│   ├── customer-support-bot.py             # 客服应用：意图路由 + Gradio 界面 + LangSmith 追踪
+│   ├── langsmith-trace.png                 # 教材作者的 LangSmith 追踪截图（1920×1080）
+│   ├── README.md                           # 章级导读：三种 CLI 形态、界面与追踪、与教材差异
+│   └── .gitignore                          # 排除 .artifacts/ 与 __pycache__/
 ├── requirements.txt
 ├── .env.example
 └── .gitignore
@@ -59,6 +117,9 @@
   `linear-workflow.py`、`non-linear-workflow.py` 必须配置 Key 才能启动（会真实调用模型）；`multi-agent-data-analysis-workflow.py` 没有 Key 时会自动降级为离线模式，仍能生成默认目标 + 完整报告。
 - **05**：模型统一走网关（`LLM_API_KEY`，未配置时回退 `deepseek_API_KEY`）；天气问答另需 `WEATHER_API_KEY`（OpenWeather），多工具协同需 `AMAP_API_KEY`（高德），NL2SQL 需本地 MySQL 的 `test_db.users` 表。`pymysql` 不在 `requirements.txt` 里，NL2SQL 要单独 `pip install pymysql`。
   三份脚本里天气问答已真跑；NL2SQL 用桩库验证、未接真实 MySQL；多工具协同仅静态校验。
+- **06**：模型网关与 01 / 02 相同（`LLM_API_KEY` 优先、回退 `deepseek_API_KEY`），不需要额外依赖。`custom-checkpointer-local-oss.py --oss` 追加演示阿里云 OSS 时另需 `pip install oss2` 与 `OSS_ACCESS_KEY` / `OSS_SECRET_KEY` / `OSS_BUCKET` / `OSS_ENDPOINT` 四项配置——本机未装 `oss2`，**真实 OSS 上传未验证**。
+- **07**：模型网关与 01 / 02 相同，无额外依赖，四个脚本都支持 `--mock` 离线；`tool-call-and-output-parsing.py` 用 pydantic v2 声明工具入参（随 `langchain-core` 安装）。
+- **08**：模型网关与 01 / 02 相同。界面需要 `pip install "gradio>=4.0"`（`requirements.txt` 里已声明，但本机 `gradio` 未装成，**界面路径未真启验证**，缺依赖时脚本会打印提示并以退出码 0 结束）；LangSmith 追踪可选，配 `LANGSMITH_API_KEY` 才启用，没有就跳过并照常对话。
 
 ## 快速开始
 
@@ -153,6 +214,65 @@ python 05数据库与多工具协作/LangGraph_database_connection_and_operation
 > 三份脚本都是交互式，输入 `exit` 退出；NL2SQL 启动时会先跑两条测试查询。
 > 05 章对教材原版做过网关改造（`ChatQwen` / 双导入已移除、`print(api_key)` 已删、一处教材 bug 已修），逐条差异与行号锚点见 [`05数据库与多工具协作/README.md`](05数据库与多工具协作/README.md)。
 
+### 06 状态持久化与断点续跑
+
+```bash
+# 客服状态机：意图识别 → 生成回答（--mock 离线：关键词规则 + 固定话术）
+python 06状态持久化与断点续跑/customer-service-state-machine.py --mock
+
+# 数据分析：默认走成功路径；--fail-once 让第一次必定抛异常，演示「失败 → 断点续跑」
+python 06状态持久化与断点续跑/data-analysis-with-recovery.py --mock
+python 06状态持久化与断点续跑/data-analysis-with-recovery.py --mock --fail-once
+
+# 按概率模拟偶发故障（0~1，默认 0）
+python 06状态持久化与断点续跑/data-analysis-with-recovery.py --mock --fail-rate 0.5
+
+# 自定义检查点器：本地 JSON 文件；--oss 追加一遍阿里云 OSS（需 pip install oss2 + 四项 OSS_* 配置）
+python 06状态持久化与断点续跑/custom-checkpointer-local-oss.py --mock
+python 06状态持久化与断点续跑/custom-checkpointer-local-oss.py --mock --oss
+```
+
+> 三份脚本都支持 `--mock` 离线；去掉 `--mock` 走网关真模型，没有 Key 时会自动降级并打印中文提示。
+> 运行产物统一落在章节目录的 `.artifacts/`（`analysis_checkpoints/` 与 `checkpoints/`），已被章级 `.gitignore` 排除。
+> 检查点协议（`put` / `put_writes` / `get_tuple` / `list`、`v=4`、`metadata.step`）与逐条实测输出见 [`06状态持久化与断点续跑/README.md`](06状态持久化与断点续跑/README.md)。
+
+### 07 多智能体协作与主管模式
+
+```bash
+# 主管模式：分类 → 分发 → 汇总（4 个用例，含「未知类型」边界）
+python 07多智能体协作与主管模式/supervisor-multi-domain-agent.py
+
+# 单 agent + 工具调度：个税计算 / 投资分析
+python 07多智能体协作与主管模式/finance-agent-with-tool-dispatch.py
+
+# 三 agent 串行协作：订单 → 产品 → 退款 → 主管合并
+python 07多智能体协作与主管模式/ecommerce-multi-agent-collaboration.py
+
+# 工具调用协议：模型输出 JSON → 查工具注册表 → BaseTool.invoke → 输出解析
+python 07多智能体协作与主管模式/tool-call-and-output-parsing.py
+```
+
+> 四个脚本都支持 `--mock`（规则判意图 / 模板回复），没有 Key 时自动降级。
+> 每条用例都会打印 `messages 条数`：等于节点数（3 / 1 / 4 / 3）才说明归约器没有被重复拼接。
+> 四个案例的逐段解析与八个教材坑的修法见 [`07多智能体协作与主管模式/README.md`](07多智能体协作与主管模式/README.md)。
+
+### 08 界面部署与链路追踪
+
+```bash
+# 默认：启动 Gradio 聊天界面，地址 http://127.0.0.1:7860（--port 换端口）
+python 08界面部署与链路追踪/customer-support-bot.py
+
+# 无界面自测：跑 5 条用例（faq / technical / complaint / other / 转人工），打印「意图 → 回复首行」
+python 08界面部署与链路追踪/customer-support-bot.py --selftest
+
+# 全离线自测：规则判意图 + 模板回复，不需要 Key、不需要界面依赖（验收 / CI 用这条）
+python 08界面部署与链路追踪/customer-support-bot.py --mock --selftest
+```
+
+> **gradio 未安装时的降级行为**：默认启动只打印 `⚠️ 未安装 gradio，无法启动界面。请先执行：pip install "gradio>=4.0"`，并提示可用 `--selftest` 无界面验证，**退出码仍是 0**。本仓库 `.venv` 目前就是这种状态，界面路径尚未真启验证（缺依赖降级与 `--selftest` 均已实测）。
+> LangSmith 追踪是可选的：配 `LANGSMITH_API_KEY` 才启用，没有就打印「本次不启用」并照常对话；追踪截图是教材作者在 LangSmith 网站上的页面（`08界面部署与链路追踪/langsmith-trace.png`），不是本机运行截图。
+> 三种 CLI 形态与逐条实测见 [`08界面部署与链路追踪/README.md`](08界面部署与链路追踪/README.md)。
+
 ## 各脚本的差别
 
 - **01 基础聊天机器人**：`START → chatbot → END` 的单向图，每次问答都是独立的，不记历史、不能调工具。
@@ -172,6 +292,10 @@ python 05数据库与多工具协作/LangGraph_database_connection_and_operation
 - 03 章的运行流程图见 [`03RAG检索/rag_graph.png`](03RAG检索/rag_graph.png)
 - 03 章的依赖 / `.env` / 模型回退说明见 [`03RAG检索/环境修复说明.md`](03RAG检索/环境修复说明.md)
 - 04 章三份脚本的图结构、逐段解析、修复清单与实测输出见 [`04智能体工作流/智能体工作流代码详解.md`](04智能体工作流/智能体工作流代码详解.md)
+- 05 章三个脚本的四张流程图、行号锚点与教材改造白名单见 [`05数据库与多工具协作/README.md`](05数据库与多工具协作/README.md)
+- 06 章三个案例的逐段解析、检查点落盘结构（`v=4` / `metadata.step` / `parent_config`）与断点续跑实测见 [`06状态持久化与断点续跑/README.md`](06状态持久化与断点续跑/README.md)
+- 07 章主管模式与四个案例的精讲、八个教材坑的逐条修法见 [`07多智能体协作与主管模式/README.md`](07多智能体协作与主管模式/README.md)
+- 08 章三种 CLI 形态、Gradio 界面与 LangSmith 追踪的实现说明见 [`08界面部署与链路追踪/README.md`](08界面部署与链路追踪/README.md)
 
 ## ⚠️ 关于密钥安全
 
