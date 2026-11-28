@@ -120,9 +120,9 @@ pip install -r requirements.txt
 | `langchain-openai` | `ChatOpenAI` | 已装（1.8.0） |
 | `langchain-core` | `tracing_v2_enabled` 等 | 已装（1.8.1） |
 | `langsmith` | 追踪 SDK（`langchain-core` 会带） | **已装** |
-| `gradio` | 网页界面 | **未安装**（`requirements.txt` L53–L54 声明了 `gradio>=4.0`） |
+| `gradio` | 网页界面 | **已装 5.50.0**（界面已真启验证，见 [5.3](#53-界面启动实测)）；`requirements.txt` L53–L54 声明的是 `gradio>=5.0,<6.0` |
 
-> ⚠️ **本机 `gradio` 没装上**，所以「界面真的弹出浏览器」这条路径**没有被真实验证过**（原因见 [11.1](#111-gradio-未装成界面路径未真启验证)）。脚本对缺依赖做了优雅降级，`--selftest` 与 `--mock` 两条路径都实测可用。
+> ✅ **界面路径已真实验证**：本机 `.venv` 装了 `gradio 5.50.0`，默认端口 `7860` 与 `--port 7861` 两次启动都拿到 HTTP **200**（见 [5.3](#53-界面启动实测)）。脚本仍保留缺依赖时的优雅降级：没装 gradio 时打印安装提示并 `exit 0`（见 [5.4](#54-缺-gradio-时的降级行为)）。
 
 ### 3.2 环境变量
 
@@ -460,6 +460,8 @@ def chat_interface(message: str, history: list) -> str:
 - **`show_error=True`**：异常显示在页面上，比看终端日志快；
 - **`server_port=port`**：配合 `--port` 解决 7860 被占用的情况。
 
+上面这套 `ChatInterface(...)` + `launch(...)` 的写法在 `gradio 5.50.0` 上**全部有效**，没有参数被改名或删除——`show_error` 也还在。真实启动验证见 [5.3](#53-界面启动实测)。
+
 ### 5.2 对话一次发生了什么
 
 ```mermaid
@@ -479,9 +481,42 @@ sequenceDiagram
 
 `history` 由 Gradio 自己维护并每轮回传，脚本**不保存任何会话状态**——这既是它的简单之处，也是它的限制（见 [11.5](#115-没有会话记忆与并发控制)）。
 
-### 5.3 缺 gradio 时到底发生了什么
+### 5.3 界面启动实测
 
-这条路径是本机唯一被真实验证过的「界面形态」：
+装好 `gradio 5.50.0` 之后真启动过一次，不是「装完就算」：
+
+```powershell
+# 1) 后台启动（--mock 只为省掉模型调用，界面行为与在线模式一致）
+.venv\Scripts\python.exe "08界面部署与链路追踪\customer-support-bot.py" --mock
+
+# 2) 另开一个终端请求首页
+Invoke-WebRequest http://127.0.0.1:7860 -UseBasicParsing
+```
+
+请求能通时终端里已经打印了：
+
+```text
+🚀 界面启动中：http://127.0.0.1:7860 （Ctrl+C 退出）
+```
+
+实测结果：
+
+| 检查项 | 结果 |
+|---|---|
+| `http://127.0.0.1:7860` 状态码 | **200** |
+| 页面字节数 | 约 44.2 KB（实测 44,212–44,214，随启动会话略有几十字节波动，不必当固定值） |
+| 页面含 Gradio 前端脚本 | ✅ |
+| 页面含标题「客户支持」 | ✅ |
+| `--port 7861` 换端口 | 同样 **200**（页面同样约 44.2 KB） |
+| 结束进程后端口占用 | `Get-NetTCPConnection -LocalPort 7860` 记录数 **0** |
+
+结论：**默认形态真的能开出一个 Gradio 应用页**，`--port` 换端口同样生效；验证完把进程杀掉，7860 不会残留占用。
+
+> 环境副作用：`gradio 5.50.0` 的依赖约束把 `pydantic` 从 2.14.3 降到 2.12.3、`pandas` 3.1.1 → 2.3.3、`pillow` 13.0.0 → 11.3.0；`pip check` 无冲突，`pandas` + `matplotlib` 冒烟通过。本章脚本不 import 这三个包，前七章的用法也不受影响。
+
+### 5.4 缺 gradio 时的降级行为
+
+本机已经装了 gradio，这条分支是用**拦截 import** 的方式复现的（把 `sys.modules` 里的 `gradio` 置空再调 `launch_ui()`），输出如下：
 
 ```text
 ⚠️  未安装 gradio，无法启动界面。请先执行：pip install "gradio>=4.0"
@@ -607,7 +642,7 @@ sequenceDiagram
 
 退出码 `0`。降级是**自动**的：不传 `--mock` 也能跑，只是打印两行提示后走离线路径。
 
-### 7.4 缺 gradio 时的默认启动
+### 7.4 缺 gradio 时的降级输出
 
 ```powershell
 .venv\Scripts\python.exe "08界面部署与链路追踪\customer-support-bot.py"
@@ -622,7 +657,7 @@ sequenceDiagram
     也可以用无界面方式验证整张图：python customer-support-bot.py --selftest
 ```
 
-退出码 `0`。带 `--mock` 时同样是这段，只是模式行变成「离线 mock（规则 + 模板）」。
+退出码 `0`。当前环境已装 `gradio 5.50.0`，默认启动不会再走到这段——上面是用 import 拦截复现的**降级分支**（见 [5.4](#54-缺-gradio-时的降级行为)）。带 `--mock` 时同样是这段，只是模式行变成「离线 mock（规则 + 模板）」。
 
 ---
 
@@ -731,7 +766,7 @@ __pycache__/
 |---|---|---|
 | 模型客户端 | `dashscope` / `Generation.call` | 全部删除，统一 `ChatOpenAI` + 网关（同 01–07 章口径） |
 | CLI 形态 | 只有「跑起来」（默认启界面） | 三种：界面 / `--selftest` / `--mock`，可组合 |
-| 界面依赖 | 顶层 `import gradio` | 延迟导入（L391），缺依赖优雅降级、exit 0 |
+| 界面依赖 | 顶层 `import gradio` | 延迟导入（L391），缺依赖优雅降级、exit 0；本机已装 `gradio 5.50.0`，降级分支仍保留并用 import 拦截验证过 |
 | 追踪上下文 | 直接 `with tracing_v2_enabled(...)` | `trace_context()` 返回 `nullcontext()` 兜底（L98–L102） |
 | 自测 | 无 | 5 条用例 + 图节点打印（L362–L382） |
 | 异常处理 | 模型异常可能冒到界面 | `call_llm` 捕获并返回可读文案（L206–L213） |
@@ -756,14 +791,15 @@ __pycache__/
 
 ## 11. 已知限制与未验证项
 
-### 11.1 gradio 未装成，界面路径未真启验证
+### 11.1 gradio 已安装，界面已真启验证
 
-本机 `.venv` **没有 gradio**（`requirements.txt` L53–L54 有 `gradio>=4.0` 声明；`importlib.util.find_spec("gradio")` 实测为 `False`）。本机的安装尝试没有成功——包在下载阶段连接中断（`gradio 6.32.0` / 31.4 MB，走阿里云镜像），之后没有再重试。因此：
+本机 `.venv` 现在装的是 **gradio 5.50.0**（配套 `gradio-client 1.14.0`）：默认 `7860` 与 `--port 7861` 两次启动都返回 HTTP **200**，页面里能读到 Gradio 前端脚本与「客户支持」标题，验证完进程已杀、端口已释放（见 [5.3](#53-界面启动实测)）。
 
-- ✅ 已验证：缺依赖时的降级提示、`exit 0`、`--selftest` 无界面自测、`--mock` 离线自测；
-- ❌ 未验证：`gr.ChatInterface` 真能渲染、浏览器里对话能打通、`--port` 换端口、`show_error=True` 的效果。
+安装过程不算顺利：直连 PyPI 与阿里云 / 清华镜像多次卡在下载阶段（`gradio 6.32.0` 的 31.4 MB wheel 下到一半没有 TCP 连接），最后用「先解析索引 → 可断点续传下载 wheel（约 63 MB）→ `pip install --no-deps` 装本地轮子」的方式完成，成功路径约 10 分钟。
 
-**结论**：界面代码按 Gradio 4.x 的 API 写（`ChatInterface(fn=..., title=..., description=..., examples=...)` + `launch(server_name/server_port/share/show_error)`），但没有一次真实启动证据。要验收界面，请先 `pip install "gradio>=4.0"`，再跑默认命令并访问 `http://127.0.0.1:7860`。
+`gradio 5.50.0` 与脚本现有写法完全兼容：`gr.ChatInterface(fn=..., title=..., description=..., examples=...)` 和 `iface.launch(server_name=..., server_port=..., share=False, show_error=True)` 都没有参数被改名或删除，**代码零改动**（脚本仍是 453 行 / 22,201 字节）。
+
+缺依赖的降级分支仍然保留，且已用 import 拦截复现验证（见 [5.4](#54-缺-gradio-时的降级行为)）：没装 gradio 时打印安装提示与 `--selftest` 替代路径，退出码 `0`。
 
 ### 11.2 没有真实 trace
 
@@ -796,7 +832,7 @@ __pycache__/
 
 | 问题 | 排查方向 |
 |---|---|
-| 启动后只打印「未安装 gradio」 | 本机缺依赖，`pip install "gradio>=4.0"`；或先用 `--selftest` 验证图 |
+| 启动后只打印「未安装 gradio」 | 说明当前环境又缺依赖（换了解释器 / 卸过包）：`pip install "gradio>=4.0"`（本机实测 5.50.0 可用）；或先用 `--selftest` 验证图 |
 | 没有弹浏览器 / 端口被占 | 换 `--port 7861`；确认脚本仍在运行（`launch` 是阻塞调用） |
 | 打印「自动切换为离线 mock 模式」 | 没读到密钥：确认在仓库根目录跑、`.env` 里有 `LLM_API_KEY` 或 `deepseek_API_KEY` |
 | 界面里显示「处理出错：…」 | 看提示里的异常信息；常见是密钥失效或网关不可达 |

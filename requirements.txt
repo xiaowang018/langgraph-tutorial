@@ -51,7 +51,7 @@ sqlalchemy>=2.0
 oss2>=2.18
 
 # 第 8~10 章：Gradio 界面
-gradio>=4.0
+gradio>=5.0,<6.0
 
 # 第 12 章：股票数据分析
 pandas>=2.0

@@ -119,7 +119,7 @@ flowchart TD
   三份脚本里天气问答已真跑；NL2SQL 用桩库验证、未接真实 MySQL；多工具协同仅静态校验。
 - **06**：模型网关与 01 / 02 相同（`LLM_API_KEY` 优先、回退 `deepseek_API_KEY`），不需要额外依赖。`custom-checkpointer-local-oss.py --oss` 追加演示阿里云 OSS 时另需 `pip install oss2` 与 `OSS_ACCESS_KEY` / `OSS_SECRET_KEY` / `OSS_BUCKET` / `OSS_ENDPOINT` 四项配置——本机未装 `oss2`，**真实 OSS 上传未验证**。
 - **07**：模型网关与 01 / 02 相同，无额外依赖，四个脚本都支持 `--mock` 离线；`tool-call-and-output-parsing.py` 用 pydantic v2 声明工具入参（随 `langchain-core` 安装）。
-- **08**：模型网关与 01 / 02 相同。界面需要 `pip install "gradio>=4.0"`（`requirements.txt` 里已声明，但本机 `gradio` 未装成，**界面路径未真启验证**，缺依赖时脚本会打印提示并以退出码 0 结束）；LangSmith 追踪可选，配 `LANGSMITH_API_KEY` 才启用，没有就跳过并照常对话。
+- **08**：模型网关与 01 / 02 相同。界面依赖 `gradio`（`requirements.txt` 声明 `gradio>=5.0,<6.0`，本机实测 **5.50.0**，界面已真启验证：`http://127.0.0.1:7860` 与 `--port 7861` 均返回 HTTP 200）；未装 gradio 时脚本仍会打印安装提示并以退出码 0 降级。LangSmith 追踪可选，配 `LANGSMITH_API_KEY` 才启用，没有就跳过并照常对话。
 
 ## 快速开始
 
@@ -269,7 +269,7 @@ python 08界面部署与链路追踪/customer-support-bot.py --selftest
 python 08界面部署与链路追踪/customer-support-bot.py --mock --selftest
 ```
 
-> **gradio 未安装时的降级行为**：默认启动只打印 `⚠️ 未安装 gradio，无法启动界面。请先执行：pip install "gradio>=4.0"`，并提示可用 `--selftest` 无界面验证，**退出码仍是 0**。本仓库 `.venv` 目前就是这种状态，界面路径尚未真启验证（缺依赖降级与 `--selftest` 均已实测）。
+> **界面已实测可启动**：本仓库 `.venv` 装的是 `gradio 5.50.0`，默认启 `http://127.0.0.1:7860` 与 `--port 7861` 均返回 HTTP 200（`--selftest` 无界面路径不受影响）。未装 gradio 的环境仍会优雅降级：打印 `pip install "gradio>=4.0"` 提示与 `--selftest` 替代路径，**退出码 0**（降级分支用 import 拦截复现验证过）。
 > LangSmith 追踪是可选的：配 `LANGSMITH_API_KEY` 才启用，没有就打印「本次不启用」并照常对话；追踪截图是教材作者在 LangSmith 网站上的页面（`08界面部署与链路追踪/langsmith-trace.png`），不是本机运行截图。
 > 三种 CLI 形态与逐条实测见 [`08界面部署与链路追踪/README.md`](08界面部署与链路追踪/README.md)。
 
