@@ -269,7 +269,7 @@ python 08界面部署与链路追踪/customer-support-bot.py --selftest
 python 08界面部署与链路追踪/customer-support-bot.py --mock --selftest
 ```
 
-> **界面已实测可启动**：本仓库 `.venv` 装的是 `gradio 5.50.0`，默认启 `http://127.0.0.1:7860` 与 `--port 7861` 均返回 HTTP 200（`--selftest` 无界面路径不受影响）。未装 gradio 的环境仍会优雅降级：打印 `pip install "gradio>=4.0"` 提示与 `--selftest` 替代路径，**退出码 0**（降级分支用 import 拦截复现验证过）。
+> **界面已实测可启动**：本仓库 `.venv` 装的是 `gradio 5.50.0`，默认启 `http://127.0.0.1:7860` 与 `--port 7861` 均返回 HTTP 200（`--selftest` 无界面路径不受影响）。未装 gradio 的环境仍会优雅降级：打印 `pip install "gradio>=5.0,<6.0"` 提示与 `--selftest` 替代路径，**退出码 0**（降级分支用 import 拦截复现验证过）。
 > LangSmith 追踪是可选的：配 `LANGSMITH_API_KEY` 才启用，没有就打印「本次不启用」并照常对话；追踪截图是教材作者在 LangSmith 网站上的页面（`08界面部署与链路追踪/langsmith-trace.png`），不是本机运行截图。
 > 三种 CLI 形态与逐条实测见 [`08界面部署与链路追踪/README.md`](08界面部署与链路追踪/README.md)。
 

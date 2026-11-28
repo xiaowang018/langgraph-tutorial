@@ -519,7 +519,7 @@ Invoke-WebRequest http://127.0.0.1:7860 -UseBasicParsing
 本机已经装了 gradio，这条分支是用**拦截 import** 的方式复现的（把 `sys.modules` 里的 `gradio` 置空再调 `launch_ui()`），输出如下：
 
 ```text
-⚠️  未安装 gradio，无法启动界面。请先执行：pip install "gradio>=4.0"
+⚠️  未安装 gradio，无法启动界面。请先执行：pip install "gradio>=5.0,<6.0"
     也可以用无界面方式验证整张图：python customer-support-bot.py --selftest
 [exit=0]
 ```
@@ -653,7 +653,7 @@ Invoke-WebRequest http://127.0.0.1:7860 -UseBasicParsing
 客户支持聊天机器人｜模式：在线大模型 deepseek-v4.1-flash-1017
 ℹ️  未配置 LANGSMITH_API_KEY，本次不启用 LangSmith 追踪（不影响对话）。
 ============================================================
-⚠️  未安装 gradio，无法启动界面。请先执行：pip install "gradio>=4.0"
+⚠️  未安装 gradio，无法启动界面。请先执行：pip install "gradio>=5.0,<6.0"
     也可以用无界面方式验证整张图：python customer-support-bot.py --selftest
 ```
 
@@ -832,7 +832,7 @@ __pycache__/
 
 | 问题 | 排查方向 |
 |---|---|
-| 启动后只打印「未安装 gradio」 | 说明当前环境又缺依赖（换了解释器 / 卸过包）：`pip install "gradio>=4.0"`（本机实测 5.50.0 可用）；或先用 `--selftest` 验证图 |
+| 启动后只打印「未安装 gradio」 | 说明当前环境又缺依赖（换了解释器 / 卸过包）：`pip install "gradio>=5.0,<6.0"`（本机实测 5.50.0 可用）；或先用 `--selftest` 验证图 |
 | 没有弹浏览器 / 端口被占 | 换 `--port 7861`；确认脚本仍在运行（`launch` 是阻塞调用） |
 | 打印「自动切换为离线 mock 模式」 | 没读到密钥：确认在仓库根目录跑、`.env` 里有 `LLM_API_KEY` 或 `deepseek_API_KEY` |
 | 界面里显示「处理出错：…」 | 看提示里的异常信息；常见是密钥失效或网关不可达 |

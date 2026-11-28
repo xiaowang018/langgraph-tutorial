@@ -390,7 +390,7 @@ def launch_ui(port: int) -> int:
     try:
         import gradio as gr  # 延迟导入：--selftest / --mock 不需要界面依赖
     except ImportError:  # 未安装 gradio：不崩，给出两条可选路径
-        print('⚠️  未安装 gradio，无法启动界面。请先执行：pip install "gradio>=4.0"')
+        print('⚠️  未安装 gradio，无法启动界面。请先执行：pip install "gradio>=5.0,<6.0"')
         print("    也可以用无界面方式验证整张图：python customer-support-bot.py --selftest")
         return 0
 
