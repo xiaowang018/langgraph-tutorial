@@ -3,9 +3,9 @@
 > 本文件是本项目**唯一的规则权威文档**。规则散落在根 `README.md`、各章 README / 代码详解、`.gitignore`、提交历史与群公告里时，以本文为准；本文与源码冲突时，**以源码和实际文件为准**，并回来改本文。
 >
 > - 维护人：项目主管（本文件归项目主管维护，其他人只提建议）
-> - 版本：v1.5（2026-11-29 第五次修订：入库前可公开性复核；补 07 / 08 两章口径与验收判据；待确认项重排为「已解决 / 仍待用户定」）
+> - 版本：v1.6（2026-11-29 第六次修订：gradio 口径改为「已装 5.50.0 并实测界面可启」，解除 08 章界面验证限制；补 gradio 安装提示与依赖范围口径）
 > - 最后核对日期：2026-11-29
-> - 核对基准：`git rev-parse HEAD` = `baf13b8`，`origin/main` 同点，仓库共 14 个提交；任务目录 01~08 全部已跟踪；工作区仍有未提交改动（见 0.2、9.2）
+> - 核对基准：`git rev-parse HEAD` = `1904190`，`origin/main` 同点，仓库共 18 个提交；任务目录 01~08 全部已跟踪；工作区仍有未提交改动（见 0.2、9.2）
 > - 标注约定：每条规则末尾给「依据」；没有依据、口径存疑的标 **【待确认】**，不编造
 
 ---
@@ -94,7 +94,7 @@ LangGraph 教程仓库（GitHub `xiaowang018/langgraph-tutorial`），跟着 Lan
 | `05数据库与多工具协作/` | 工具调用 + 数据库问答：天气 / 多工具 / NL2SQL | 已跟踪（`4ab7201`） | `README.md`（435 行，含四张 Mermaid 流程图） |
 | `06状态持久化与断点续跑/` | 状态机、异常恢复与断点续跑 | 已跟踪（`a8deb88`） | `README.md`（1211 行） |
 | `07多智能体协作与主管模式/` | 主管分类 → 分发 → 汇总、专职 agent、工具调用与输出解析 | 已跟踪（`f6a09f3`） | `README.md`（1147 行） |
-| `08界面部署与链路追踪/` | Gradio 界面、LangSmith 追踪、意图路由客服应用 | 已跟踪（`baf13b8`） | `README.md`（834 行）+ `langsmith-trace.png` |
+| `08界面部署与链路追踪/` | Gradio 界面、LangSmith 追踪、意图路由客服应用 | 已跟踪（`baf13b8`） | `README.md`（870 行）+ `langsmith-trace.png` |
 
 > 依据：`git ls-tree --name-only HEAD`（01~08 + 根文件）；各章 README 用 Python 实测行数
 > 范围现状：**01~08 八个任务全部已入库**。其中 08 章的界面路径、真实 trace、截图内容属「未验证项」，见 10.8；根 README 的 06/07/08 三行仍在收尾（见十二）。
@@ -115,7 +115,7 @@ LangGraph 教程仓库（GitHub `xiaowang018/langgraph-tutorial`），跟着 Lan
 | 05 数据库与多工具协作 | `weather_query_deepseek.py`（352）、`LangGraph_Multi-tool_Collaborative_AI_Assistant.py`（720）、`LangGraph_database_connection_and_operation.py`（511） | 网关 + OpenWeather + 高德 + 本地 MySQL | 已入库、已实测（多工具脚本缺高德 key，仅静态校验） |
 | 06 状态持久化与断点续跑 | `customer-service-state-machine.py`（249）、`data-analysis-with-recovery.py`（349）、`custom-checkpointer-local-oss.py`（721） | 网关（三个脚本均可 `--mock` 离线） | 已入库、已实测（真实 OSS 未验证） |
 | 07 多智能体协作与主管模式 | `ecommerce-multi-agent-collaboration.py`（280）、`finance-agent-with-tool-dispatch.py`（266）、`supervisor-multi-domain-agent.py`（305）、`tool-call-and-output-parsing.py`（441） | 网关（四个脚本均可 `--mock` 离线） | 已入库、已实测 |
-| 08 界面部署与链路追踪 | `customer-support-bot.py`（453） | 网关 + Gradio（**未装**）+ LangSmith（无 key） | 已入库；界面路径 / 真实 trace / 截图内容**未验证** |
+| 08 界面部署与链路追踪 | `customer-support-bot.py`（453） | 网关 + Gradio 5.50.0（**已装、界面已真启**）+ LangSmith（无 key） | 已入库；界面已验证，真实 trace / 截图内容**未验证** |
 
 > 依据：各目录实际文件，行数用 Python `read().splitlines()` 逐文件实测（2026-11-28）；`git ls-tree --name-only HEAD` / `git status --short`
 > 口径提醒：本机 PowerShell 的 `Get-Content` 统计行数会偏少（实测 409 行的文件被数成 336 行），**行数一律用 Python 统计**，别用 `Get-Content` / `Measure-Object -Line` 下结论。
@@ -264,10 +264,10 @@ $env:PYTHONIOENCODING = "utf-8"
 ```
 
 - 交互式脚本的退出词：01 是 `quit` / `exit` / `q`；02 是 `exit` / `quit` / `退出`；05 三个脚本都是 `exit`。**04 / 06 / 07 / 08 都不是交互循环**，跑完即退（06 参数化、07 跑内置用例、08 `--selftest` 跑 5 条用例）。
-- **08 的界面降级**：本机未装 `gradio`，默认命令会打印 `pip install "gradio>=4.0"` 与「可用 --selftest 无界面验证」后正常退出（exit 0），**不会启动界面**。要真看界面必须先装依赖（见 10.8）。
+- **08 的界面**：本机 `.venv` 已装 `gradio 5.50.0`（`requirements.txt` 声明 `gradio>=5.0,<6.0`，**故意不钉死**，方便换平台安装），默认启动与 `--port 7861` 均实测 HTTP 200；**缺依赖时仍优雅降级**——打印 `pip install "gradio>=5.0,<6.0"` 与「可用 --selftest 无界面验证」后 exit 0（见 10.8）。
 - 换 PDF 或换向量模型后必须 `--rebuild`；索引指纹（PDF 名/大小/时间、向量模型、切分参数）变了会自动重建。
 
-> 依据：`README.md` L73-96、L117-126；`03RAG检索/环境修复说明.md` L140-152；`05数据库与多工具协作/README.md` L290-292；`06状态持久化与断点续跑/*.py` 的 `add_argument`；`07多智能体协作与主管模式/README.md` L139-146；`08界面部署与链路追踪/README.md` L540-613
+> 依据：`README.md` L73-96、L117-126；`03RAG检索/环境修复说明.md` L140-152；`05数据库与多工具协作/README.md` L290-292；`06状态持久化与断点续跑/*.py` 的 `add_argument`；`07多智能体协作与主管模式/README.md` L139-146；`08界面部署与链路追踪/README.md` 第 3 节（三种 CLI 形态 L161-165）与 5.3 / 5.4 代码块
 
 ### 3.6 没有 Key 时的行为（已知差异，必须照实写）
 
@@ -281,7 +281,8 @@ $env:PYTHONIOENCODING = "utf-8"
 | 06 三个脚本 | 无 `LLM_API_KEY` / `deepseek_API_KEY` 时自动切 `--mock` 并打印中文提示，全流程可跑 |
 | 06 `--oss` | 缺 `oss2` 时**优雅跳过**（打印跳过原因、不报错退出）；协议层逻辑已用本地文件后端跑通 |
 | 07 四个脚本 | 无 Key 且不加 `--mock` 也**不崩**：打印「未找到 LLM_API_KEY / deepseek_API_KEY，自动切换为离线 mock 模式」后照常跑完 |
-| 08 默认（在线、不装 gradio） | 先打印 `pip install "gradio>=4.0"` + 「可用 --selftest 无界面验证」后 exit 0，**不启界面** |
+| 08 默认（已装 gradio 5.50.0） | 正常启动界面，监听 `127.0.0.1:7860`（`--port` 可换）；默认端口与 7861 实测均 HTTP 200 |
+| 08 缺 gradio（降级路径仍保留） | 打印 `pip install "gradio>=5.0,<6.0"` + 「可用 --selftest 无界面验证」后 exit 0，**不启界面** |
 | 08 在线且装了 gradio 但无 Key | `get_llm()` 惰性构造 `ChatOpenAI(api_key=None)` 时抛 `OpenAIError: Missing credentials`（实测），所以无 Key 演示必须加 `--mock` |
 
 > 依据：`README.md` L51-53；`04智能体工作流/README.md` L85；`05数据库与多工具协作/README.md` L289-291；`06状态持久化与断点续跑/README.md` 12.1；`07多智能体协作与主管模式/README.md` L150；`08界面部署与链路追踪/README.md` 11.1 + `.venv` 实测
@@ -372,7 +373,7 @@ LLM_MODEL=deepseek-v4.1-flash-1017
 5. **真实运行一次**（交互式脚本至少跑通一轮；无 Key 会降级的，要写明走了哪条降级路径）。
 
 > 依据：`05数据库与多工具协作/README.md` L204-209（1~4 关原文）；第 5 关为团队约定，文档里暂无
-> **【待确认】** 第 5 关「真实运行」是否要求贴脱敏输出到章 README，05 章 README L198-202 目前是「等端到端真跑后再补」，口径待 lead 定。
+> **已澄清（2026-11-29）**：第 5 关按 7.5 的第 2、3 条执行——`--mock` 输出块逐字并贴进章 README，真调网关输出按「同结构、关键字段一致」判并注明是实测；跑不到的条件（缺 MySQL / 缺第三方 key / 缺依赖）照实写「未真跑」。05 章 README 已按此写完各脚本验证状态。
 
 ### 5.2 prompt / 提示词字符串禁改
 
@@ -462,7 +463,7 @@ LLM_MODEL=deepseek-v4.1-flash-1017
 文档里出现 key 只能用 `sk_tr_****` 这种**统一脱敏片段**（前缀 + 固定星号）。**不许**出现「前缀 + … + 真后缀」这种可推测片段。
 
 > 依据：`README.md` L155
-> **【待确认】** `03RAG检索/环境修复说明.md` L96 目前的大模型 key 一栏是「真实前缀 + 省略号 + 真实后缀」的可推测片段（非纯 `sk_tr_****`），与上述规则冲突。是改成纯星号脱敏（交文匠）还是保留，需 lead 定。
+> **已解决（2026-11-29，`6c13068`）**：`03RAG检索/环境修复说明.md` 原先的「前缀 + 省略号 + 后缀」片段已改成纯星号脱敏（`sk_tr_****` / `ark-****` / `sk-****`），全文不再有可推测片段。
 
 ### 6.4 文档之间必须互相可点
 
@@ -504,7 +505,7 @@ LLM_MODEL=deepseek-v4.1-flash-1017
 
 格式：`<type>: <一句话中文说明>`，说明里点明**章节号 + 改了什么**。一次提交只做一类事（代码和文档分开提，除非是「新增章 + 该章文档」这种天然一体的）。
 
-> 依据：`git log --oneline -15`（14 条历史全部符合 `feat:` / `fix:` / `docs:` 前缀）
+> 依据：`git log --oneline -20`（17 条历史全部符合 `feat:` / `fix:` / `docs:` 前缀）
 
 ### 7.2 提交前自检（必须全绿）
 
@@ -521,7 +522,7 @@ git diff --cached | Select-String -Pattern 'sk-[A-Za-z0-9_-]{16,}|ark-[a-f0-9]{8
 
 ### 7.3 推送方式
 
-- 远端：`origin` = `https://github.com/xiaowang018/langgraph-tutorial.git`，主线 `main`，**直接在 `main` 上提交推送**（历史 14 个提交全在 `main`，无分支 PR 流程）。当前仓库是**公开**仓库，入库即公开。
+- 远端：`origin` = `https://github.com/xiaowang018/langgraph-tutorial.git`，主线 `main`，**直接在 `main` 上提交推送**（历史 18 个提交全在 `main`，无分支 PR 流程）。当前仓库是**公开**仓库，入库即公开。
 - `gh` 已登录账号 `xiaowang018`（token scope 含 `repo`，https 协议），本机 `gh version 2.102.0`。
 - 推送用「一次性 http extraHeader + 禁用交互提示」的方式，避免凭据落盘和卡在密码提示：
 
@@ -550,7 +551,7 @@ git -c http.extraHeader="Authorization: Basic $([Convert]::ToBase64String([Text.
 **提交前必须全绿**，任何一项红就退回上一环：
 
 1. `py_compile` 全过（`.venv` 解释器）。
-2. 真跑：有 Key 走网关真模型 + `--mock` 各一次，全部 exit 0；跑不了的（缺 MySQL / 缺第三方 key / 缺 `oss2` / 缺 `gradio` / 缺 LangSmith key）**照实写「未真跑」**，不许把没跑过的输出当实测。
+2. 真跑：有 Key 走网关真模型 + `--mock` 各一次，全部 exit 0；跑不了的（缺 MySQL / 缺第三方 key / 缺 `oss2` / 缺 LangSmith key）**照实写「未真跑」**，不许把没跑过的输出当实测。
 3. 文档：行号锚点 0 越界；**`--mock` 输出块要求逐字复现**；**真调网关的输出受模型非确定性影响，按「同结构、关键字段一致」判**，不逐字比对；对不上退回文匠。
 4. 新手可读性（0.3）：首屏三问齐全；每脚本有 Mermaid 流程图且节点名能在源码里搜到；命令块可直接复制。
 5. 密钥扫描：`sk-` / `ark-` / `LTAI` / 含口令连接串 0 命中；staged 内容里没有 `.env`。
@@ -564,7 +565,7 @@ git -c http.extraHeader="Authorization: Basic $([Convert]::ToBase64String([Text.
 
 ### 7.6 版本基线（核对结论）
 
-- 当前 `HEAD` = `baf13b8`，与 `origin/main` 同点，仓库共 **14 个提交**（2026-11-17 ~ 2026-11-29）；作者为同一账号（个人邮箱不在此记录）。
+- 当前 `HEAD` = `1904190`，与 `origin/main` 同点，仓库共 **18 个提交**（2026-11-17 ~ 2026-11-29）；作者为同一账号（个人邮箱不在此记录）。
 - 更早核对时 lead 简报里提到的 commit 号已确认是当时的 HEAD，口径一律以 `git rev-parse` 实测为准。
 
 > 依据：`git rev-parse HEAD`、`git rev-parse origin/main`、`git rev-list --count HEAD`、`git log --oneline -5`（2026-11-29 实测）
@@ -613,7 +614,7 @@ git -c http.extraHeader="Authorization: Basic $([Convert]::ToBase64String([Text.
 | `pip-build-tracker-*/`（5）、`pip-ephem-wheel-cache-*/`（4）、`pip-install-*/`（4） | pip 安装过程残留，**实测全是空目录** | ✅ 已 ignore（`.gitignore` L29-31） |
 | `pip-unpack-*/`（5 个，其中 3 个含 1 个文件）、`pip-download-*`（1 个空目录） | pip 解包 / 下载残留；3 个非空的在 `git status` 里以 `??` 出现 | ❌ **未 ignore** |
 | `tmp7y3h2wx5`（398 KB）、`tmppwkhlvb8`（4.6 KB）、`tmpy7isai9_`（107 KB） | PyPI 元数据转储 | ✅ 已 ignore（`/tmp*`） |
-| `.tmp_probe.py`（1.5 KB） | 调试探针 | ❌ **未 ignore**（`/tmp*` 不匹配 `.tmp*`） |
+| `.tmp_probe.py`（1.5 KB）、`.tmp_verify/`（验匠临时校验目录） | 调试探针 / 验收临时目录 | ❌ **未 ignore**（`/tmp*` 不匹配 `.tmp*`） |
 | `.pip_tmp/`（空目录）、`.pip_install.log` | pip 临时目录、安装日志 | 目录 ❌ 未 ignore；日志 ✅（`*.log`） |
 | `1oxvnhpy`、`qwxhe15i`、`vhfl8vul`、`x17xz6je`、`yy5adwkm`（5 个 4 字节无扩展名文件） | 疑似 pip 临时标记 | ❌ 未 ignore |
 | `05数据库与多工具协作/.env` | 本章真实密钥 | ✅ 章内 `.env` **实测 0 个**（2026-11-28 收口时已删），根 `.gitignore` 的 `.env` 规则仍兜底 |
@@ -783,15 +784,17 @@ git -c http.extraHeader="Authorization: Basic $([Convert]::ToBase64String([Text.
 | 脚本 | `customer-support-bot.py`（453） |
 | 三种形态 | 默认启 Gradio（`127.0.0.1:7860`，`--port` 换端口）/ `--selftest` 无界面自测 / `--mock` 离线；`--mock --selftest` 是 CI 与验收入口 |
 | 密钥 | `LLM_API_KEY` 优先，回退 `deepseek_API_KEY`；`LANGSMITH_API_KEY` 可选（无则跳过追踪） |
-| 文档 | `README.md`（834 行，13 节）+ `langsmith-trace.png`（234,558 B / 1920×1080） |
+| 文档 | `README.md`（870 行，13 节）+ `langsmith-trace.png`（234,558 B / 1920×1080） |
+| 界面依赖 | `gradio 5.50.0`（`requirements.txt` 声明 `>=5.0,<6.0`，不钉死）；安装副作用：`pydantic` →2.12.3、`pandas` →2.3.3、`pillow` →11.3.0，`pip check` 干净 |
 
 **专属纪律**：
-- **未验证项必须显式标注**，一条不许包装成「已验证」：① `gradio` 未装成（下载中断），`gr.ChatInterface` 渲染、浏览器对话、`--port` 换端口、`show_error` 效果**全部未验证**；② 无真实 `LANGSMITH_API_KEY`，**从未产生真实 trace**，只有「无 key 跳过」与「假 key 时配置分支正确」两条证据；③ PNG 只做了格式/尺寸校验，**未目视核对内容**。
+- **未验证项必须显式标注**，一条不许包装成「已验证」：① ~~界面路径未验证~~ **已于 2026-11-29 解除**——`gradio 5.50.0` 真启，`7860` 与 `--port 7861` 均 HTTP 200、`gr.ChatInterface` 渲染与浏览器对话已验，杀进程后端口释放；② 无真实 `LANGSMITH_API_KEY`，**从未产生真实 trace**，只有「无 key 跳过」与「假 key 时配置分支正确」两条证据；③ PNG 只做了格式/尺寸校验，**未目视核对内容**。
+- 降级路径**不许删**：界面装好之后，缺 `gradio` 时的「打印安装提示 + exit 0」仍要保留并测过；提示文案必须与 `requirements.txt` 的范围一致（现为 `pip install "gradio>=5.0,<6.0"`，脚本 L393），改版本范围时**脚本提示、`requirements.txt`、各处文档引用三处同时改**。
 - `gradio` **必须延迟导入**（写在 `launch_ui()` 里），模块顶层 import 会让 `--selftest` / `--mock` 也依赖界面包；缺依赖要打印安装命令后 exit 0。
 - LangSmith 开关只在**真拿到 key** 时才置 `LANGSMITH_TRACING=true`；项目名单点常量 `DEFAULT_PROJECT`，不许三处各写一份；无 key 时 `trace_context()` 返回 `nullcontext`，有 key 时必须返回真上下文管理器（验收脚本要断言不是 `nullcontext`）。
 - 贴图不得冒充本章运行截图：这张 PNG 是**外部追踪页截图**，文档里写明「不是本章运行截图」。
 - 界面路径与截图内容的验收**只能由人来做**（当前模型不支持图像输入，见 7.5 第 10 条）。
-**状态**：已入库（`baf13b8`，`feat:` 提交）；`--mock --selftest` 11 行与 README 逐字一致，真调网关 5 条意图顺序全对，无 key 降级与 LangSmith 假 key 分支实测通过；**界面 / 真实 trace / 截图内容未验证**（见十二）。
+**状态**：已入库（`baf13b8`，`feat:` 提交；gradio 相关修正随后续提交入库）。`--mock --selftest` 11 行与 README 逐字一致，真调网关 5 条意图顺序全对，无 key 降级与 LangSmith 假 key 分支实测通过；**界面已真启验证（200）**；**真实 trace / 截图内容仍未验证**（见十二）。
 
 ---
 
@@ -804,6 +807,7 @@ git -c http.extraHeader="Authorization: Basic $([Convert]::ToBase64String([Text.
 | 2026-11-28 | 全文清除对外部素材编号的引用（原 1.3「素材章号对照」整节移除、2.2 / 4.1 / 5.3 / 9.3 措辞改写）；1.3 改为「任务单元与编号」并加任务清单表；新增第十节「各章任务专属规则」（10.1~10.6 每任务一小节）；变更记录顺延为十一 | lead 2026-11-28 要求：文档只讲本项目自身规则，不引外部素材；且规则要按每个项目任务单独成节 |
 | 2026-11-28 | 升 v1.3：新增 4.4「客户端类型一律 `ChatOpenAI`，禁 `dashscope` / `langchain_qwen`」、5.5「原稿对照两档位（保真档 / 改写档）」、5.6「原稿缺陷不照抄」、5.7「依赖版本以 `.venv` 为准（langgraph 1.2.22 / checkpoint 4.3.2）」、6.6「长章 README 结构模板」、7.5「三级验收清单」；7.3 补 `gh api` 核对远端 SHA 兜底与 token 不落盘复查；1.2 / 1.3 / 2.3 / 3.5 / 3.6 / 9.2 / 9.4 / 10.5 / 10.6 同步 06 章入库事实；7.6 版本基线更新为 `a8deb88`（11 提交）；新增 6 项待确认（05 NL2SQL 与 README 冲突、05 源行数口径、05 未入库收口、`oss2` 未装、外部编号引用范围、`.gitattributes` 无 `eol=lf`） | 06 章验收通过并推送（`a8deb88`），把该轮实证的章节产出规范、模型接入口径、原稿改造档位、验收清单固化；同时把核对中发现的 05 章文档/源码不一致与换行符策略缺口列为待确认，不擅自改 |
 | 2026-11-28 | 升 v1.4：新增「**零、总纲：面向新手的学习型项目**」——0.1 读者画像与三条底线（能跑 / 能懂 / 能改）、0.2 图示纪律（每脚本一张 Mermaid 流程图、总览图、图与代码同源、不新增 PNG、图示现状盘点）、0.3 新手可读性验收；2.4 增加「新图一律 Mermaid」；6.1 / 6.6 把「能用 mermaid 就用」升为硬要求；7.5 验收清单新增第 4 条新手可读性（后续顺延为 8 条）；8.2 新增第 6 条以 0.3 评审文档；10.5 同步 05 章实测（脚本 352 / 720 / 511、NL2SQL 已换 `ChatOpenAI`、L447 已修、多工具不调模型是设计）；新增 1 处待确认（03 章无 README，与 6.1 冲突） | lead 2026-11-28 要求：本项目面向新手用户学习，并要新增图示让读者更清楚代码流程；据此把「可读性 + 流程图」从建议升为项目第一原则与验收项 |
+| 2026-11-29 | 升 v1.6：gradio 口径落定——3.5 与 3.6 改为「本机已装 `gradio 5.50.0`，`7860` 与 `--port 7861` 均实测 HTTP 200，缺依赖时仍降级打印 `pip install "gradio>=5.0,<6.0"` 并 exit 0」；1.2 / 1.3 / 10.8 同步「已装、界面已验」；10.8 新增「降级路径不许删、版本范围三处同改」纪律与安装副作用（pydantic / pandas / pillow 降级、`pip check` 干净）；12.1 增 3 条已解决（界面真启、gradio 版本口径统一、03 脱敏、根 README 收尾），12.2 从 15 条收到 12 条；7.6 基线改 `1904190`、18 提交 | `gradio 5.50.0` 装上并真启成功（两端口 200），08 章「界面未验证」这条限制已实质解除；原 `>=4.0` 提示与 `requirements.txt` 的 `>=5.0,<6.0` 不一致，照旧提示会装到未验证的 6.x，故把提示、范围、文档三处口径一次对齐 |
 | 2026-11-29 | 升 v1.5：入库前**可公开性复核**（删作者个人邮箱、删教学缺省口令的值、把凭据类表述统一成「含口令 / 教学用缺省口令（值不记录）」）；补 **10.7 任务 07**（`operator.add` 只能返回新增消息、`TypedDict` 不写默认值用 `NotRequired`、`BaseTool` 必须声明 `args_schema` 并 `invoke({"字段": 值})`）与 **10.8 任务 08**（界面 / 真实 trace / 截图三项未验证必须显式标注、`gradio` 延迟导入、LangSmith 开关与 `DEFAULT_PROJECT` 单点）；3.5 补 05 / 07 / 08 运行命令与 08 界面降级说明；3.6 补 07 / 08 无 Key 行为；4.2 补 `LANGSMITH_*`；4.3 / 4.4 / 5.5 扩到 01~08；7.5 验收清单补「`--mock` 逐字 / 真调按结构判」「未验证项显式标注」「带图只能格式校验」三条；7.6 基线改 `baf13b8`、14 提交；0.2 图示盘点重测；9.2 更新章级 ignore 与 `.env` 实测；10.5 改为已入库；新增**第十二节「待确认项清单（已解决 / 仍待用户定）」** | 08 章推送后（`baf13b8`）规则文件需在入库前完成公开性与口径复核：本文件一提交即公开，故清掉一切可能的凭据与个人信息；同时把 07/08 实证的纪律与「未验证项不许包装成已验证」的验收判据固化，并把散落的待确认项收成一张总表 |
 
 ---
@@ -821,29 +825,30 @@ git -c http.extraHeader="Authorization: Basic $([Convert]::ToBase64String([Text.
 | 05「源行数」口径 | README 只写源行数，与注释后行数混用 | 已改为「源行数 / 现版行数」双列（1196 / 1583） |
 | 06 章范围与 README | 是否纳入正式范围、要不要补章 README | 已入库 `a8deb88`，README 1211 行 |
 | `.gitattributes` 事实 | 曾误记为「只有 `*.py` / `*.md` 配了 `eol=lf`」 | 实为第 2 行已有 `* text=auto`，缺的是 `eol=lf`（剩余项见 12.2 第 1 条） |
-| 版本基线 | 简报里的旧 commit 号与实测不符 | 一律以 `git rev-parse` 为准；当前 `baf13b8`、14 提交 |
+| 版本基线 | 简报里的旧 commit 号与实测不符 | 一律以 `git rev-parse` 为准；当前 `1904190`、18 提交 |
 | 06 章 `.artifacts/` 未忽略 | 产物可能被 `git add` 带上 | 06 / 07 / 08 均已建章级 `.gitignore`，`git check-ignore` 实测命中 |
 | 05 章目录内的 `.env` | 章目录里放过真实密钥 | 2026-11-28 收口时已删，实测 0 个 |
+| 08 界面路径未验证 | `gradio` 两次下载中断，界面从未真启 | 2026-11-29 装上 `gradio 5.50.0` 并真启：`7860` 与 `--port 7861` 均 HTTP **200**，端口释放、进程清理；根 README 与 08 README 已同步 |
+| gradio 版本口径不一 | `requirements.txt` 写 `>=4.0`、脚本提示写 `>=4.0`，与实测的 5.x 不符 | 已统一为 `gradio>=5.0,<6.0`（不钉死 5.50.0），脚本 L393 提示与 4 处文档引用同步 |
+| 03 章 key 脱敏片段 | `环境修复说明.md` 是「前缀 + 省略号 + 后缀」可推测片段 | 已改为纯星号脱敏（`6c13068`） |
+| 根 README 收尾 | 进度表 / 目录树 / 运行命令 / 学习路线图停在 05 之前 | 已补齐：8 行进度表、1 张项目总览 mermaid、06/07/08 三个运行小节、gradio 口径（310 行），待随本轮一起提交 |
 
 ### 12.2 仍待用户定（只列事实，不替用户决定）
 
 | # | 项 | 现状事实 | 该谁动 |
 |---|---|---|---|
 | 1 | 无扩展名文件的换行符 | `.gitattributes` 有 `* text=auto` 但无 `eol=lf`；本机 `core.autocrlf=true`，新克隆后 `.gitignore` 等会被检成 CRLF | 验匠（仓库级策略） |
-| 2 | 根 README 收尾 | 进度表 / 目录树 / 运行命令 / 学习路线图缺 06 / 07 / 08；工作区 `M README.md` 未提交 | 文匠 |
-| 3 | `oss2` 未装 | `requirements.txt` L51 有声明，`.venv` 无；真实 OSS 上传零实测；`.env.example` 无 `OSS_*` 占位 | 码匠 + 文匠 |
-| 4 | `gradio` 未装 | `requirements.txt` L54 有声明，`.venv` 无；界面路径从未真启 | 码匠装 + 人验收界面 |
-| 5 | 无真实 LangSmith trace | 只有「无 key 跳过」「假 key 配置分支正确」两条证据，没产生过 trace | 用户提供 key，或维持现状 |
-| 6 | 08 的 PNG 来源与内容 | `langsmith-trace.png` 234,558 B / 1920×1080，是**外部追踪页截图**；内容未目视核对 | 人做内容核对；来源授权待确认 |
-| 7 | 03 章无章 README | 只有 `RAG.py代码详解.md` 与 `环境修复说明.md`，与 6.1「章 README 不得缺失」冲突 | 文匠（若补） |
-| 8 | 根目录历史垃圾 | `.tmp_probe.py`、5 个 4 字节随机名文件、3 个 `pip-unpack-*` 仍在 `git status` 里 | 验匠（需用户点头） |
-| 9 | `LLM_API_KEY` 是否推广 | 01 / 02 / 04 只读 `deepseek_API_KEY`；03 / 05 / 06 / 07 / 08 优先 `LLM_API_KEY` | 码匠（属行为改动） |
-| 10 | 03 章 key 脱敏 | `环境修复说明.md` 的 key 一栏是「前缀 + 省略号 + 后缀」可推测片段（见 6.3） | 文匠 |
-| 11 | `.env.example` 方舟直连块 | L20-23 仍写「改用火山方舟直连大模型」，与 4.3 的唯一网关口径不一致 | 文匠 |
-| 12 | `TAVILY_API_KEY` 占位 | `.env.example` 无该变量；02 章的搜索功能是注释状态 | 文匠（模板）+ 码匠（依赖） |
-| 13 | 章 README 的外部编号引用 | 05 / 07 / 08 的 README 有「第 N 章」式指代；本规则文件已 0 处 | 用户/lead 定范围，文匠改 |
-| 14 | 05 章教学缺省口令 | 05 README 公开写有教学用缺省口令与含口令连接串的形态（值不在本文件） | 文匠（若脱敏） |
-| 15 | 分支 + PR 流程 | 历史 14 个提交全在 `main`，没有 PR 流程约定 | 用户/lead 定 |
+| 2 | `oss2` 未装 | `requirements.txt` L51 有声明，`.venv` 无；真实 OSS 上传零实测；`.env.example` 无 `OSS_*` 占位 | 码匠 + 文匠 |
+| 3 | 无真实 LangSmith trace | 只有「无 key 跳过」「假 key 配置分支正确」两条证据，没产生过 trace | 用户提供 key，或维持现状 |
+| 4 | 08 的 PNG 来源与内容 | `langsmith-trace.png` 234,558 B / 1920×1080，是**外部追踪页截图**；内容未目视核对 | 人做内容核对；来源授权待确认 |
+| 5 | 03 章无章 README | 只有 `RAG.py代码详解.md` 与 `环境修复说明.md`，与 6.1「章 README 不得缺失」冲突 | 文匠（若补） |
+| 6 | 根目录历史垃圾 | `.tmp_probe.py`、`.tmp_verify/`、5 个 4 字节随机名文件、3 个 `pip-unpack-*` 仍在 `git status` 里 | 验匠（需用户点头） |
+| 7 | `LLM_API_KEY` 是否推广 | 01 / 02 / 04 只读 `deepseek_API_KEY`；03 / 05 / 06 / 07 / 08 优先 `LLM_API_KEY` | 码匠（属行为改动） |
+| 8 | `.env.example` 方舟直连块 | L20-23 仍写「改用火山方舟直连大模型」，与 4.3 的唯一网关口径不一致 | 文匠 |
+| 9 | `TAVILY_API_KEY` 占位 | `.env.example` 无该变量；02 章的搜索功能是注释状态 | 文匠（模板）+ 码匠（依赖） |
+| 10 | 章 README 的外部编号引用 | 05 / 07 / 08 的 README 有「第 N 章」式指代；本规则文件已 0 处 | 用户/lead 定范围，文匠改 |
+| 11 | 05 章教学缺省口令 | 05 README 公开写有教学用缺省口令与含口令连接串的形态（值不在本文件） | 文匠（若脱敏） |
+| 12 | 分支 + PR 流程 | 历史 18 个提交全在 `main`，没有 PR 流程约定 | 用户/lead 定 |
 
 ---
 
