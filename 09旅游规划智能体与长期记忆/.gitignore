@@ -1,0 +1,7 @@
+# 忽略本章的 SQLite、界面缓存和验收产物。
+.artifacts/
+# 忽略 Python 字节码缓存。
+__pycache__/
+# 避免误收本章本地配置和教材数据库。
+.env
+user_preferences.db
