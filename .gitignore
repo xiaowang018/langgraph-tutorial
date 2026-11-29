@@ -45,3 +45,12 @@ desktop.ini
 *.sqlite3
 chroma_db/
 output/
+
+# ---------- ImoocClaw 拆解：只读副本与本地工具链（只提交 README/case/tools） ----------
+/imooc-claw-拆解/source/
+/imooc-claw-拆解/agent-core-standalone/
+/imooc-claw-拆解/.tools/
+/imooc-claw-拆解/.npm-cache/
+/imooc-claw-拆解/.bin/
+/imooc-claw-拆解/.corepack/
+/.pnpm-store/
