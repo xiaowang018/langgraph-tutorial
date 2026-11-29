@@ -731,7 +731,7 @@ rows: 1
 
 ### 7.8 SQLite 落 `.artifacts/`，不入库
 
-教材那份 `user_preferences.db` 在脚本同级；本章改成章内 `.artifacts/user_preferences.db`（`memory.py` L12–L13），并进 `.gitignore`。
+教材那份 `user_preferences.db` 默认落在**当前工作目录**（默认值见教材 `memory.py` L93，从仓库根跑就落在仓库根）；本章改成章内 `.artifacts/user_preferences.db`（`memory.py` L12–L13），并进 `.gitignore`。
 
 **为什么**：运行产物不进仓库，`git status` 干净；自测还用 `TemporaryDirectory(dir=ARTIFACTS_DIR)` 再隔离一层。
 

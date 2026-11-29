@@ -1,6 +1,6 @@
-# LangGraph 教程（01 · 02 · 03 · 04 · 05 · 06 · 07 · 08）
+# LangGraph 教程（01 · 02 · 03 · 04 · 05 · 06 · 07 · 08 · 09 · 10 · 11）
 
-跟着 [LangGraph](https://github.com/langchain-ai/langgraph) 一步一步写出来的实战代码：从「最小聊天机器人」起步，逐步加上工具调用与多轮记忆、带私有知识库的 RAG 检索问答，用多智能体的数据分析流水线把「状态 + 节点 + 边」组合成能落地的业务工作流，再让节点去调用真实世界——天气 API、股票行情、计算器与 MySQL，把状态存下来、让多个角色分工协作，最后把图做成能上线的应用（Gradio 界面 + LangSmith 追踪）。
+跟着 [LangGraph](https://github.com/langchain-ai/langgraph) 一步一步写出来的实战代码：从「最小聊天机器人」起步，逐步加上工具调用与多轮记忆、带私有知识库的 RAG 检索问答，用多智能体的数据分析流水线把「状态 + 节点 + 边」组合成能落地的业务工作流，再让节点去调用真实世界——天气 API、股票行情、计算器与 MySQL，把状态存下来、让多个角色分工协作，最后把图做成能上线的应用（Gradio 界面 + LangSmith 追踪），并落到三个真实业务场景：旅行规划、退款处理、股票分析。
 
 ## 学习路线
 
@@ -24,20 +24,31 @@ flowchart TD
     subgraph SHIP[上线与可观测：把图做成应用]
         C8[08 界面部署与链路追踪<br/>Gradio 界面 + LangSmith 追踪]
     end
-    C1 --> C2 --> C3 --> C4 --> C5 --> C6 --> C7 --> C8
+    subgraph APP[应用与流程：把图做成真实业务]
+        C9[09 旅游规划智能体与长期记忆<br/>模块化五文件 + SQLite 偏好]
+        C10[10 电商退款流程与人工审核<br/>规则路由 + 审核三态]
+    end
+    subgraph DATA[数据与预测：真实行情与指标]
+        C11[11 股票分析与趋势预测<br/>akshare 行情 + 线性回归]
+    end
+    C1 --> C2 --> C3 --> C4 --> C5 --> C6 --> C7 --> C8 --> C9 --> C10 --> C11
     classDef base fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
     classDef know fill:#e8f5e9,stroke:#2e7d32,color:#1b5e20
     classDef tool fill:#fff3e0,stroke:#ef6c00,color:#e65100
     classDef orch fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
     classDef ship fill:#eceff1,stroke:#455a64,color:#263238
+    classDef app fill:#e0f2f1,stroke:#00695c,color:#004d40
+    classDef data fill:#fce4ec,stroke:#ad1457,color:#880e4f
     class C1,C2 base
     class C3,C4 know
     class C5 tool
     class C6,C7 orch
     class C8 ship
+    class C9,C10 app
+    class C11 data
 ```
 
-> 图例：蓝＝对话与记忆；绿＝检索与编排；橙＝工具与外部数据；紫＝状态与协作；灰＝上线与可观测。每章 README 里还有该章脚本的真实图结构（节点名与源码一致）。
+> 图例：蓝＝对话与记忆；绿＝检索与编排；橙＝工具与外部数据；紫＝状态与协作；灰＝上线与可观测；青＝应用与流程；粉＝数据与预测。每章 README 里还有该章脚本的真实图结构（节点名与源码一致）。
 
 ## 当前进度
 
@@ -51,6 +62,9 @@ flowchart TD
 | [`06状态持久化与断点续跑/`](06状态持久化与断点续跑/) | 检查点机制、异常恢复与断点续跑、自定义 `BaseCheckpointSaver`（本地文件 + OSS） | ✅ |
 | [`07多智能体协作与主管模式/`](07多智能体协作与主管模式/) | 主管分类 → 分发 → 汇总、专职 agent、工具调用与输出解析 | ✅ |
 | [`08界面部署与链路追踪/`](08界面部署与链路追踪/) | Gradio 界面、LangSmith 追踪、意图路由的客服应用 | ✅ |
+| [`09旅游规划智能体与长期记忆/`](09旅游规划智能体与长期记忆/) | 模块化五文件、SQLite 长期偏好、高德工具链（无 key 降级） | ✅ |
+| [`10电商退款流程与人工审核/`](10电商退款流程与人工审核/) | 规则路由（模型不参与决策）、`--audit` 三态模拟审核、边界停止路径 | ✅ |
+| [`11股票分析与趋势预测/`](11股票分析与趋势预测/) | akshare 真实行情、MA/RSI 指标、一元线性回归预测（教学演示） | ✅ |
 
 ## 目录结构
 
@@ -100,6 +114,25 @@ flowchart TD
 │   ├── langsmith-trace.png                 # 教材作者的 LangSmith 追踪截图（1920×1080）
 │   ├── README.md                           # 章级导读：三种 CLI 形态、界面与追踪、与教材差异
 │   └── .gitignore                          # 排除 .artifacts/ 与 __pycache__/
+├── 09旅游规划智能体与长期记忆/
+│   ├── llm.py                             # 模型接入：ChatOpenAI 网关 + 无 key 降级
+│   ├── memory.py                          # 短期缓冲 + SQLite 长期偏好（落 .artifacts/）
+│   ├── tools.py                           # 高德四工具 + 白名单调度协议（无 key 全走模拟）
+│   ├── graph.py                           # 状态 + 三节点：分诊 → 工具 → 生成计划
+│   ├── main.py                            # 入口：Gradio / --selftest / --mock 三种形态
+│   ├── README.md                          # 章级导读：五模块、恢复码权限、教材差异、实测输出
+│   └── .gitignore                         # 排除 .artifacts/、__pycache__/、.env、user_preferences.db
+├── 10电商退款流程与人工审核/
+│   ├── refund-agent.py                    # 退款智能体：规则解析 + 四档路由 + 只读工具复核 + 审核三态
+│   ├── README.md                          # 章级导读：四档分支、10 条边界用例、与教材 11 条差异
+│   └── .gitignore                         # 排除 .artifacts/、__pycache__/、.env
+├── 11股票分析与趋势预测/
+│   ├── stock-agent.py                     # 股票智能体：akshare 取数 → 指标 → 回归 → 报告 → 界面
+│   ├── env-check.py                       # 环境自检：10 个依赖逐个报版本
+│   ├── architecture.png                   # 教材作者的架构图（不是本章运行截图）
+│   ├── screenshot.png                     # 教材作者的界面截图（不是本章运行截图）
+│   ├── README.md                          # 章级导读：八节点、预测口径、6 条已知限制
+│   └── .gitignore                         # 排除 .artifacts/、__pycache__/、*.py[cod]、.env
 ├── requirements.txt
 ├── .env.example
 └── .gitignore
@@ -120,6 +153,9 @@ flowchart TD
 - **06**：模型网关与 01 / 02 相同（`LLM_API_KEY` 优先、回退 `deepseek_API_KEY`），不需要额外依赖。`custom-checkpointer-local-oss.py --oss` 追加演示阿里云 OSS 时另需 `pip install oss2` 与 `OSS_ACCESS_KEY` / `OSS_SECRET_KEY` / `OSS_BUCKET` / `OSS_ENDPOINT` 四项配置——本机未装 `oss2`，**真实 OSS 上传未验证**。
 - **07**：模型网关与 01 / 02 相同，无额外依赖，四个脚本都支持 `--mock` 离线；`tool-call-and-output-parsing.py` 用 pydantic v2 声明工具入参（随 `langchain-core` 安装）。
 - **08**：模型网关与 01 / 02 相同。界面依赖 `gradio`（`requirements.txt` 声明 `gradio>=5.0,<6.0`，本机实测 **5.50.0**，界面已真启验证：`http://127.0.0.1:7860` 与 `--port 7861` 均返回 HTTP 200）；未装 gradio 时脚本仍会打印安装提示并以退出码 0 降级。LangSmith 追踪可选，配 `LANGSMITH_API_KEY` 才启用，没有就跳过并照常对话。
+- **09**：模型网关与 01 / 02 相同；`AMAP_API_KEY`（高德 Web 服务）**可选**——没有时四个工具里三个直接返回模拟数据、不发 HTTP。SQLite 用标准库，无额外依赖。**真实高德接口未打通**：本机没有可用 key，只验证了「失败降级 + 无 key 短路」两条路径。
+- **10**：模型网关与 01 / 02 相同，无额外依赖；四个脚本都支持 `--mock`，`--audit approve|reject|pending` 模拟人工审核三态。订单与仓储都是脚本内模拟数据。
+- **11**：需要 `akshare` / `plotly` / `scikit-learn`（另用 `pandas` / `numpy`），本仓库 `.venv` 已装 **akshare 1.20.70 / plotly 7.2.0 / scikit-learn 1.9.1**；模型可选，只用于文字润色。**真实行情依赖网络**，非交易日 / 停牌可能返回空，此时用 `--mock` 走内置样本。
 
 ## 快速开始
 
@@ -273,6 +309,61 @@ python 08界面部署与链路追踪/customer-support-bot.py --mock --selftest
 > LangSmith 追踪是可选的：配 `LANGSMITH_API_KEY` 才启用，没有就打印「本次不启用」并照常对话；追踪截图是教材作者在 LangSmith 网站上的页面（`08界面部署与链路追踪/langsmith-trace.png`），不是本机运行截图。
 > 三种 CLI 形态与逐条实测见 [`08界面部署与链路追踪/README.md`](08界面部署与链路追踪/README.md)。
 
+### 09 旅游规划智能体与长期记忆
+
+```bash
+# 默认：启动 Gradio 界面（127.0.0.1:7860，--port 换端口）
+python 09旅游规划智能体与长期记忆/main.py
+
+# 无界面自测：3 条用例，打印「城市 | 日期区间（天数）→ 工具调用 → 计划首行」
+python 09旅游规划智能体与长期记忆/main.py --selftest
+
+# 全离线：规则 + 模拟数据 + 本地模板，不构造 ChatOpenAI
+python 09旅游规划智能体与长期记忆/main.py --mock --selftest
+```
+
+> 高德 key（`AMAP_API_KEY`）可选：**没有时四个工具里三个直接返回模拟数据**、不发 HTTP；本机没有可用 key，真实高德接口未打通（失败降级与无 key 短路两条路径已实测）。
+> 偏好库落在章内 `.artifacts/user_preferences.db`；恢复码是 32 位十六进制，**持码者可读取或清除该偏好**，它不是密码。
+> 五个模块的分工、恢复码权限边界与实测输出见 [`09旅游规划智能体与长期记忆/README.md`](09旅游规划智能体与长期记忆/README.md)。
+
+### 10 电商退款流程与人工审核
+
+```bash
+# 默认：启动 Gradio 界面（127.0.0.1:7860）
+python 10电商退款流程与人工审核/refund-agent.py
+
+# 无界面自测：三条用例（自动通过 / 人工审核 / 拒绝）
+python 10电商退款流程与人工审核/refund-agent.py --selftest
+
+# 全离线 + 指定审核结论（approve / reject / pending）
+python 10电商退款流程与人工审核/refund-agent.py --mock --selftest
+python 10电商退款流程与人工审核/refund-agent.py --mock --selftest --audit pending
+```
+
+> 订单与仓储都是脚本内模拟数据；`--audit` 只是**参数模拟**审核结论，不是工单系统；`notify_user` 只置一个布尔值，不发短信邮件。
+> **模型只补「理由原文」，不参与路由**——四档分支全部由本地规则判定，这是刻意的安全取舍。
+> 四档分支与 10 条边界用例（499.99 / 500 / 超实付 / 三位小数 / 一单多号等）见 [`10电商退款流程与人工审核/README.md`](10电商退款流程与人工审核/README.md)。
+
+### 11 股票分析与趋势预测
+
+```bash
+# 默认：启动 Gradio 界面（127.0.0.1:7860，内嵌 plotly K 线）
+python 11股票分析与趋势预测/stock-agent.py
+
+# 无界面自测：用 akshare 真实行情跑整条链路
+python 11股票分析与趋势预测/stock-agent.py --selftest
+
+# 全离线：内置 30 行样本，不调 akshare、不调模型（输出可逐字复现）
+python 11股票分析与趋势预测/stock-agent.py --mock --selftest
+
+# 环境自检：10 个依赖逐个报版本
+python 11股票分析与趋势预测/env-check.py
+```
+
+> **真实行情依赖网络**：akshare 取的是东财接口，非交易日 / 停牌可能返回空；换日期后 MA / RSI / 置信度都会变，**只有 `--mock` 那组数字稳定**。网络不可用时脚本会报中文错误，请改用 `--mock`。
+> **预测是教学演示**：一元线性回归（收盘价 vs 交易日序号），样本 25–250 行、外推 3 个交易日、置信度 = R² × 样本充分度，**不是投资建议**。
+> 两张 PNG（`architecture.png` / `screenshot.png`）是**教材原作者素材，不是本章运行截图**；八节点链路与预测口径见 [`11股票分析与趋势预测/README.md`](11股票分析与趋势预测/README.md)。
+
 ## 各脚本的差别
 
 - **01 基础聊天机器人**：`START → chatbot → END` 的单向图，每次问答都是独立的，不记历史、不能调工具。
@@ -296,6 +387,9 @@ python 08界面部署与链路追踪/customer-support-bot.py --mock --selftest
 - 06 章三个案例的逐段解析、检查点落盘结构（`v=4` / `metadata.step` / `parent_config`）与断点续跑实测见 [`06状态持久化与断点续跑/README.md`](06状态持久化与断点续跑/README.md)
 - 07 章主管模式与四个案例的精讲、八个教材坑的逐条修法见 [`07多智能体协作与主管模式/README.md`](07多智能体协作与主管模式/README.md)
 - 08 章三种 CLI 形态、Gradio 界面与 LangSmith 追踪的实现说明见 [`08界面部署与链路追踪/README.md`](08界面部署与链路追踪/README.md)
+- 09 章五模块拆分、SQLite 长期偏好、恢复码权限与高德降级见 [`09旅游规划智能体与长期记忆/README.md`](09旅游规划智能体与长期记忆/README.md)
+- 10 章规则路由、四档分支、10 条边界用例与「模型不参与决策」的取舍见 [`10电商退款流程与人工审核/README.md`](10电商退款流程与人工审核/README.md)
+- 11 章八节点链路、MA/RSI 口径、一元线性回归与已知限制见 [`11股票分析与趋势预测/README.md`](11股票分析与趋势预测/README.md)
 
 ## ⚠️ 关于密钥安全
 
